@@ -17,7 +17,6 @@ const IGNORED_APPS = new Set([
     'org.PulseAudio.pavucontrol',
 ]);
 const SYSFS_PATH = '/dev/minifuse_cmd';
-const KMOD_PATH = 'kmod/minifuse_mod.ko';
 
 const MiniFuseQuickToggle = GObject.registerClass(
 class MiniFuseQuickToggle extends QuickSettings.QuickToggle {
@@ -66,7 +65,7 @@ export default class MiniFuse48vAutomationExtension extends Extension {
         this._helperCommand = this._resolveHelperCommand();
         this._createTopBarPill();
         this._createQuickSettingsItem();
-        this._ensureKernelModule();
+        this._checkKernelModule();
 
         this._mixer = new Gvc.MixerControl({name: 'MiniFuse 48V Automation'});
         this._signals = [];
@@ -147,24 +146,18 @@ export default class MiniFuse48vAutomationExtension extends Extension {
         return FALLBACK_CLI_COMMAND;
     }
 
-    _ensureKernelModule() {
+    _checkKernelModule() {
+        // Nur passiv prüfen, ob das Kernel-Modul bereits geladen ist.
+        // KEIN pkexec/insmod hier: das hat bei jeder Anmeldung einen
+        // Auth-Dialog ausgelöst. Wer das Modul dauerhaft will, führt
+        // einmalig `sudo ./install.sh` aus (persistente Installation
+        // über /etc/modules-load.d, ohne Login-Popup). Ohne Modul
+        // nutzt mf-cli automatisch den Userspace-USB-Fallback
+        // (braucht nur die udev-Regel, kein Root).
         if (GLib.file_test(SYSFS_PATH, GLib.FileTest.EXISTS))
             return;
 
-        const kmodFile = Gio.File.new_for_path(
-            GLib.build_filenamev([this.path, KMOD_PATH]),
-        );
-
-        if (!kmodFile.query_exists(null))
-            return;
-
-        const argv = ['pkexec', 'insmod', kmodFile.get_path()];
-        try {
-            Gio.Subprocess.new(argv,
-                Gio.SubprocessFlags.STDOUT_SILENCE | Gio.SubprocessFlags.STDERR_SILENCE);
-        } catch (error) {
-            logError(error, 'MiniFuse 48V Automation: failed to load kernel module');
-        }
+        log('MiniFuse 48V Automation: kernel module not loaded, using userspace fallback (run sudo ./install.sh for seamless mode)');
     }
 
     _unloadStylesheet() {

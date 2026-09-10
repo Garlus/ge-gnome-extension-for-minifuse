@@ -9,6 +9,7 @@ It is self-contained and includes the required `mf-cli` binary and kernel module
 * Automatic +48V toggling based on microphone activity.
 * Top bar indicator showing current 48V status.
 * Quick Settings toggle.
+* No auth dialog at login (no automatic `pkexec insmod` anymore).
 
 ## Installation
 
@@ -22,15 +23,43 @@ ln -s "$PWD" ~/.local/share/gnome-shell/extensions/minifuse-48v-automation@local
 
 3. Restart GNOME Shell and enable in the Extensions app.
 
-#### Persistent Kernel Module (Optional)
+### One-time system setup (recommended)
 
-The extension loads the kernel module automatically via `pkexec insmod` on startup. If you prefer to load it automatically at boot, run:
+Run once – afterwards no login popup, module loads automatically at every boot:
 
 ```bash
-sudo cp kmod/minifuse_mod.ko /lib/modules/$(uname -r)/extra/
-sudo depmod -a
-echo minifuse_mod | sudo tee /etc/modules-load.d/minifuse.conf
-
+sudo ./install.sh
 ```
 
-Without the kernel module, the extension falls back to userspace USB communication, which may fail if the audio interface is actively in use.
+This installs `mf-cli`, the udev rule (USB without root) and the
+kernel module persistently (`/etc/modules-load.d/minifuse.conf`).
+Without this step the extension uses the userspace USB fallback
+(may briefly interrupt active audio).
+
+## Build (optional)
+
+```bash
+./build.sh
+```
+
+Builds `bin/mf-cli` (Rust binary) and `kmod/minifuse_mod.ko` (kernel module)
+from the vendored sources. Only needed if the binaries are not in the repo yet.
+
+## Kernel module
+
+For seamless toggling without audio interruption, install persistently once:
+
+```bash
+sudo ./install.sh
+```
+
+This copies the module to `/lib/modules/$(uname -r)/extra/`,
+runs `depmod -a` and registers it in `/etc/modules-load.d/minifuse.conf`
+– it then loads automatically at every boot, without any auth dialog.
+(With Secure Boot, disable it or sign the module with MOK.)
+
+## Notes
+
+- The extension finds `mf-cli` automatically via `this.path/bin/mf-cli`.
+- Without the kernel module it falls back to userspace USB (may fail with active audio).
+- `bin/` and `kmod/*.ko` are included in the repo – no external build needed.
