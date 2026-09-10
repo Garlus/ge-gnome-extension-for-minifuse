@@ -13,15 +13,21 @@ It is self-contained and includes the required `mf-cli` binary and kernel module
 
 ## Installation
 
-1. Clone or download this repository.
-2. Link or move the directory to your local GNOME Shell extensions folder:
+### Alles auf einmal (Download von GitHub bis installfertig)
 
 ```bash
-ln -s "$PWD" ~/.local/share/gnome-shell/extensions/minifuse-48v-automation@local
-
+git clone https://github.com/Garlus/ge-gnome-extension-for-minifuse.git \
+  ~/.local/src/minifuse-48v-automation \
+&& cd ~/.local/src/minifuse-48v-automation \
+&& mkdir -p ~/.local/share/gnome-shell/extensions \
+&& ln -sfn "$PWD" ~/.local/share/gnome-shell/extensions/minifuse-48v-automation@local \
+&& sudo ./install.sh
 ```
 
-3. Restart GNOME Shell and enable in the Extensions app.
+Danach GNOME Shell neu laden (`Alt+F2`, `r` auf X11 bzw. ab-/anmelden auf
+Wayland) und die Extension in der Erweiterungen-App aktivieren.
+
+### Einzelschritte
 
 ### One-time system setup (recommended)
 
