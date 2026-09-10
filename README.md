@@ -1,19 +1,21 @@
-# MiniFuse 48V Automation
+# MINIFUSE 48V AUTOMATION
 
-GNOME Shell extension that automatically enables MiniFuse phantom power (+48V) when a microphone stream starts, and turns it off when the stream ends.
+## 1. FUNCTION
 
-It is self-contained and includes the required `mf-cli` binary and kernel module. No external installation is needed.
+GNOME Shell 50 extension. Controls +48V phantom power on ARTURIA MINIFUSE 1/2
+(USB VID 1C75, PID AF80/AF90). Input: Gvc source-output state. Output: control
+transfer via `/dev/minifuse_cmd` (kernel module) or direct USB (fallback).
+Deactivation delayed 2000 ms. Status indicated in top bar and Quick Settings.
 
-## Features
+## 2. REQUIREMENTS
 
-* Automatic +48V toggling based on microphone activity.
-* Top bar indicator showing current 48V status.
-* Quick Settings toggle.
-* No auth dialog at login (no automatic `pkexec insmod` anymore).
+- GNOME Shell 50
+- Linux kernel headers (module operation only)
+- Secure Boot: disabled, or module signed by local MOK
 
-## Installation
+## 3. INSTALLATION
 
-### Alles auf einmal (Download von GitHub bis installfertig)
+Full procedure, repository retrieval through system configuration:
 
 ```bash
 git clone https://github.com/Garlus/ge-gnome-extension-for-minifuse.git \
@@ -24,48 +26,27 @@ git clone https://github.com/Garlus/ge-gnome-extension-for-minifuse.git \
 && sudo ./install.sh
 ```
 
-Danach GNOME Shell neu laden (`Alt+F2`, `r` auf X11 bzw. ab-/anmelden auf
-Wayland) und die Extension in der Erweiterungen-App aktivieren.
+`install.sh` executes:
 
-### Einzelschritte
+1. `bin/mf-cli` to `/usr/local/bin/mf-cli`
+2. `99-minifuse.rules` to `/etc/udev/rules.d/`
+3. `minifuse_mod.ko` to `/lib/modules/$(uname -r)/extra/`, `depmod -a`,
+   registration in `/etc/modules-load.d/minifuse.conf`, `modprobe`
 
-### One-time system setup (recommended)
+Restart shell. Enable extension. No interactive authentication occurs at login.
 
-Run once – afterwards no login popup, module loads automatically at every boot:
+## 4. OPERATION
 
-```bash
-sudo ./install.sh
-```
+- Source output present: +48V ON
+- No source output for 2000 ms: +48V OFF
+- Manual override: Quick Settings toggle
+- `org.gnome.VolumeControl`, `org.PulseAudio.pavucontrol` excluded from detection
 
-This installs `mf-cli`, the udev rule (USB without root) and the
-kernel module persistently (`/etc/modules-load.d/minifuse.conf`).
-Without this step the extension uses the userspace USB fallback
-(may briefly interrupt active audio).
-
-## Build (optional)
+## 5. BUILD
 
 ```bash
 ./build.sh
 ```
 
-Builds `bin/mf-cli` (Rust binary) and `kmod/minifuse_mod.ko` (kernel module)
-from the vendored sources. Only needed if the binaries are not in the repo yet.
-
-## Kernel module
-
-For seamless toggling without audio interruption, install persistently once:
-
-```bash
-sudo ./install.sh
-```
-
-This copies the module to `/lib/modules/$(uname -r)/extra/`,
-runs `depmod -a` and registers it in `/etc/modules-load.d/minifuse.conf`
-– it then loads automatically at every boot, without any auth dialog.
-(With Secure Boot, disable it or sign the module with MOK.)
-
-## Notes
-
-- The extension finds `mf-cli` automatically via `this.path/bin/mf-cli`.
-- Without the kernel module it falls back to userspace USB (may fail with active audio).
-- `bin/` and `kmod/*.ko` are included in the repo – no external build needed.
+Generates `bin/mf-cli` and `kmod/minifuse_mod.ko` from vendored source.
+Prebuilt binaries in repository. Execution required only if binaries absent.
